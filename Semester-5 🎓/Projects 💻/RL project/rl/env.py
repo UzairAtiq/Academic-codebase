@@ -1,6 +1,7 @@
 """10x10 Earthquake Disaster Grid Environment for Tabular Q-Learning."""
 
 import random
+from collections import deque
 import numpy as np
 
 
@@ -50,6 +51,7 @@ class DisasterEnv:
         p_aftershock=0.01,
         sensor_range=12,
         use_shaping=False,
+        use_bfs=False,
         seed=None,
     ):
         self.grid_size = grid_size
@@ -61,6 +63,7 @@ class DisasterEnv:
         self.p_aftershock = p_aftershock
         self.sensor_range = sensor_range
         self.use_shaping = use_shaping
+        self.use_bfs = use_bfs
         self.rng = random.Random(seed)
 
         self.base_pos = (0, 0)
@@ -156,14 +159,53 @@ class DisasterEnv:
                 dangers.append(0)
         return tuple(dangers)
 
+    def _bfs_first_step(self, targets):
+        """Return (direction, distance) to nearest target avoiding walls, debris, and fire."""
+        start = self.agent_pos
+        if start in targets:
+            return "here", 0
+
+        dir_map = {UP: "N", DOWN: "S", LEFT: "W", RIGHT: "E"}
+        queue = deque([(start, None, 0)])
+        visited = {start}
+        while queue:
+            (r, c), first_dir, dist = queue.popleft()
+            for act, (dr, dc) in MOVE_DELTAS.items():
+                nr, nc = r + dr, c + dc
+                if not (0 <= nr < self.grid_size and 0 <= nc < self.grid_size):
+                    continue
+                if (nr, nc) in visited:
+                    continue
+                if self.grid[nr, nc] in (WALL, DEBRIS, FIRE):
+                    continue
+                step_dir = dir_map[act] if first_dir is None else first_dir
+                if (nr, nc) in targets:
+                    return step_dir, dist + 1
+                visited.add((nr, nc))
+                queue.append(((nr, nc), step_dir, dist + 1))
+        return "none", None
+
+    def _active_targets(self):
+        """Return base when battery is low (<=25%), otherwise unrescued detected victims."""
+        unrescued_detected = {v for v in self.detected if v not in self.rescued}
+        if self.agent_pos in unrescued_detected:
+            return unrescued_detected
+        if self.use_bfs and self.battery <= int(0.25 * self.max_battery) and self.agent_pos != self.base_pos:
+            return {self.base_pos}
+        return unrescued_detected
+
     def _nearest_victim_dir(self):
-        """Direction to nearest detected unrescued victim: 'here', 'N', 'S', 'E', 'W', or 'none'."""
-        unrescued_detected = [v for v in self.detected if v not in self.rescued]
-        if not unrescued_detected:
+        """Direction to active target: 'here', 'N', 'S', 'E', 'W', or 'none'."""
+        targets = self._active_targets()
+        if not targets:
             return "none"
 
+        if self.use_bfs:
+            step_dir, _ = self._bfs_first_step(targets)
+            return step_dir
+
         ar, ac = self.agent_pos
-        nearest = min(unrescued_detected, key=lambda v: abs(ar - v[0]) + abs(ac - v[1]))
+        nearest = min(targets, key=lambda v: abs(ar - v[0]) + abs(ac - v[1]))
         if nearest == self.agent_pos:
             return "here"
 
@@ -184,12 +226,27 @@ class DisasterEnv:
         )
 
     def _nearest_victim_dist(self):
-        """Manhattan distance to the nearest detected unrescued victim, or None."""
-        unrescued = [v for v in self.detected if v not in self.rescued]
-        if not unrescued:
+        """Shortest safe distance (BFS if enabled, else Manhattan) to active target."""
+        targets = self._active_targets()
+        if not targets:
             return None
+        if self.use_bfs:
+            _, dist = self._bfs_first_step(targets)
+            return dist
         ar, ac = self.agent_pos
-        return min(abs(ar - v[0]) + abs(ac - v[1]) for v in unrescued)
+        return min(abs(ar - v[0]) + abs(ac - v[1]) for v in targets)
+
+    def get_grid_tensor(self):
+        """Return (10, 10, 5) float32 tensor for spatial CNN Double DQN."""
+        t = np.zeros((self.grid_size, self.grid_size, 5), dtype=np.float32)
+        t[:, :, 0] = (self.grid == WALL) | (self.grid == DEBRIS)
+        t[:, :, 1] = (self.grid == FIRE)
+        for vr, vc in self.detected:
+            if (vr, vc) not in self.rescued:
+                t[vr, vc, 2] = 1.0
+        t[self.base_pos[0], self.base_pos[1], 3] = 1.0
+        t[self.agent_pos[0], self.agent_pos[1], 4] = self.battery / self.max_battery
+        return t
 
     def get_obs(self):
         """Return flat float32 vector with full grid + agent telemetry for DQN."""
