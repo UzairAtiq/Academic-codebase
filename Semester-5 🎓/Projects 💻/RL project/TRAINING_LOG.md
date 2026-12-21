@@ -45,6 +45,9 @@ Final evaluations always run on the **unshaped** reward function over unseen epi
 | Exp 22: BFS+Bat Q 50k (greedy) | 50000 | 0.12->0.01 | 0.96 | 0.999892 | 227.3 | 4852 | 351.66 | 78.7% | 2.69 | 63.8 |
 | Exp 22b: BFS+Bat Q 50k + Safe LB | 50000 | 0.12->0.01 | 0.96 | 0.999892 | 227.3 | 4852 | 361.45 | 82.7% | 2.74 | 55.9 |
 
+| Exp 23: BFS+Bat Q 150k (greedy) | 150000 | 0.04->0.005 | 0.96 | 0.999976 | 361.83 | 5625 | 344.88 | 76.0% | 2.66 | 61.4 |
+| Exp 23b: BFS+Bat Q 150k + Safe LB | 150000 | 0.04->0.005 | 0.96 | 0.999976 | 361.83 | 5625 | 365.93 | 83.0% | 2.72 | 53.7 |
+
 ## Best Model Comparison Summary
 - **Best Tabular Q-Learning (`Exp 16` + Loop Break):** Success Rate = `65.0%`, Avg Reward = `244.66`, Avg Victims = `2.46 / 3`, Avg Steps = `63.4`.
 - **DQN (`Exp 17b`, + Loop Break):** Success Rate = `6.0%`, Avg Reward = `-259.98`, Avg Victims = `1.04 / 3`, Avg Steps = `89.5`.
