@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autonomous Disaster Rescue Agent (Q-Learning)</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Intelligent Autonomous Rescue Agent (Tabular Q-Learning)</h1>
+    <p>10&times;10 Earthquake Disaster Grid &bull; Fire Spread &bull; Aftershocks &bull; Stochastic Slip &bull; Battery Management</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel grid-panel">
+      <div class="grid-header">
+        <h2>Disaster Building Grid</h2>
+        <span id="status-badge" class="badge">ready</span>
+      </div>
+      <div id="grid" class="grid"></div>
+      <div class="legend">
+        <span><i class="swatch agent"></i> Agent</span>
+        <span><i class="swatch base"></i> Base / Charger</span>
+        <span><i class="swatch victim-hidden"></i> Victim (Hidden)</span>
+        <span><i class="swatch victim-detected"></i> Victim (Detected)</span>
+        <span><i class="swatch fire"></i> Fire</span>
+        <span><i class="swatch wall"></i> Wall</span>
+        <span><i class="swatch debris"></i> Debris</span>
+      </div>
+      <p class="event-log">Last action: <strong id="last-event">ready</strong></p>
+    </section>
+
+    <section class="panel control-panel">
+      <h2>Live Stats</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><span>Battery</span><strong id="stat-battery">100 / 100</strong></div>
+        <div class="stat-card"><span>Total Reward</span><strong id="stat-reward">0</strong></div>
+        <div class="stat-card"><span>Steps</span><strong id="stat-steps">0 / 150</strong></div>
+        <div class="stat-card"><span>Victims Rescued</span><strong id="stat-victims">0 / 3</strong></div>
+        <div class="stat-card"><span>Q-Table States</span><strong id="stat-qstates">0</strong></div>
+      </div>
+
+      <h2>Hyperparameters</h2>
+      <div class="inputs-grid">
+        <label>Episodes <input id="inp-episodes" type="number" value="2500" min="100" max="20000" step="100"></label>
+        <label>Alpha (&alpha;) <input id="inp-alpha" type="number" value="0.2" min="0.01" max="1" step="0.05"></label>
+        <label>Gamma (&gamma;) <input id="inp-gamma" type="number" value="0.95" min="0.1" max="0.99" step="0.01"></label>
+        <label>Epsilon (&epsilon;) <input id="inp-epsilon" type="number" value="1.0" min="0.05" max="1" step="0.05"></label>
+      </div>
+
+      <h2>Controls</h2>
+      <div class="btn-row">
+        <button id="btn-train" class="btn primary">Train</button>
+        <button id="btn-run" class="btn success">Run Trained Agent</button>
+        <button id="btn-pause" class="btn warn">Pause</button>
+        <button id="btn-reset" class="btn">Reset</button>
+        <button id="btn-load" class="btn">Load Q-Table</button>
+      </div>
+      <p id="train-msg" class="train-msg"></p>
+    </section>
+  </main>
+
+  <section class="panel eval-panel">
+    <div class="grid-header">
+      <h2>Evaluation &amp; Parameter Comparison Graphs</h2>
+      <button id="btn-eval" class="btn">Regenerate Graphs</button>
+    </div>
+    <div class="plots-grid">
+      <img id="plot-eval" src="/static/plots/evaluation.png" alt="Training curves" />
+      <img id="plot-comp" src="/static/plots/comparison.png" alt="Parameter comparison" />
+    </div>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
