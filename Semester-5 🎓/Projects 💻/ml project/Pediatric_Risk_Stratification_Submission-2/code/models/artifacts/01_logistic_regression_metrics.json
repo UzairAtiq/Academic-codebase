@@ -1,0 +1,103 @@
+{
+  "model_name": "01. Logistic Regression",
+  "best_params": {
+    "clf__C": 1.0,
+    "clf__class_weight": null
+  },
+  "cv": {
+    "cv_acc_mean": 0.9991563545285327,
+    "cv_acc_sd": 0.00015176765228521317,
+    "cv_f1_mean": 0.9992447324619382,
+    "cv_f1_sd": 0.00015450389477720042,
+    "cv_recall_mean": 0.9991751005085125,
+    "cv_recall_sd": 0.00021261639023240238
+  },
+  "validation": {
+    "accuracy": 0.9993571011104617,
+    "macro_precision": 0.9995050056766072,
+    "macro_recall": 0.9991760420450905,
+    "macro_f1": 0.9993403576064788,
+    "weighted_f1": 0.9993570929176533,
+    "high_risk_recall": 0.9986181483187471,
+    "high_risk_precision": 1.0,
+    "high_risk_f1": 0.9993085964507951,
+    "per_class_recall": {
+      "Low": 0.9996202050892518,
+      "Moderate": 0.9992897727272727,
+      "High": 0.9986181483187471
+    },
+    "per_class_precision": {
+      "Low": 0.9993671687128212,
+      "Moderate": 0.9991478483170004,
+      "High": 1.0
+    },
+    "per_class_f1": {
+      "Low": 0.999493670886076,
+      "Moderate": 0.9992188054825651,
+      "High": 0.9993085964507951
+    },
+    "confusion_matrix": [
+      [
+        7896,
+        3,
+        0
+      ],
+      [
+        5,
+        7035,
+        0
+      ],
+      [
+        0,
+        3,
+        2168
+      ]
+    ],
+    "latency_ms": 0.3575820000060048,
+    "meets_constraints": true
+  },
+  "test": {
+    "accuracy": 0.9991938270183116,
+    "macro_precision": 0.999386716639166,
+    "macro_recall": 0.9992704056183137,
+    "macro_f1": 0.9993284859349032,
+    "weighted_f1": 0.9991938290744593,
+    "high_risk_recall": 0.9995640802092415,
+    "high_risk_precision": 1.0,
+    "high_risk_f1": 0.999781992587748,
+    "per_class_recall": {
+      "Low": 0.9994886872043973,
+      "Moderate": 0.9987584494413022,
+      "High": 0.9995640802092415
+    },
+    "per_class_precision": {
+      "Low": 0.9988502810424118,
+      "Moderate": 0.9993098688750862,
+      "High": 1.0
+    },
+    "per_class_f1": {
+      "Low": 0.9991693821481056,
+      "Moderate": 0.9990340830688561,
+      "High": 0.999781992587748
+    },
+    "confusion_matrix": [
+      [
+        7819,
+        4,
+        0
+      ],
+      [
+        9,
+        7240,
+        0
+      ],
+      [
+        0,
+        1,
+        2293
+      ]
+    ],
+    "latency_ms": 0.212625999993179,
+    "meets_constraints": true
+  }
+}

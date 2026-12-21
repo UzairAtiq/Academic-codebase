@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pediatric Triage Risk Support</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Pediatric Triage Risk Support</h1>
+      <span class="tag">Age &le; 12 &middot; CPU</span>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Patient Intake</h2>
+        <form id="triage-form">
+          <div class="row">
+            <label class="field">
+              Age (0&ndash;12 yrs)
+              <input type="number" id="age" min="0" max="12" value="4" required />
+            </label>
+            <label class="field">
+              Sex
+              <select id="sex">
+                <option value="F">Female (F)</option>
+                <option value="M">Male (M)</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            Primary Complaint
+            <select id="initial_evidence">
+              <option value="E_66">Shortness of breath / difficulty breathing</option>
+              <option value="E_201">Cough</option>
+              <option value="E_91">Fever</option>
+              <option value="E_194">High-pitched breathing sound (stridor)</option>
+              <option value="E_97">Sore throat</option>
+              <option value="E_181">Nasal congestion / runny nose</option>
+              <option value="E_151">Swelling</option>
+              <option value="E_53">Localized pain</option>
+            </select>
+          </label>
+
+          <label class="check-inline">
+            <input type="checkbox" id="vaccinated" />
+            Vaccinations up to date
+          </label>
+
+          <span class="symptoms-label">Symptoms &amp; History</span>
+          <div class="symptoms-grid" id="symptoms-grid">
+            <label class="sym-item"><input type="checkbox" value="E_91" /> Fever</label>
+            <label class="sym-item"><input type="checkbox" value="E_201" /> Cough</label>
+            <label class="sym-item"><input type="checkbox" value="E_203" /> Intense coughing fits</label>
+            <label class="sym-item"><input type="checkbox" value="E_202" /> Whooping cough</label>
+            <label class="sym-item"><input type="checkbox" value="E_66" /> Shortness of breath</label>
+            <label class="sym-item"><input type="checkbox" value="E_64" /> Out of breath on minimal effort</label>
+            <label class="sym-item"><input type="checkbox" value="E_194" /> High-pitched inspiratory sound</label>
+            <label class="sym-item"><input type="checkbox" value="E_112" /> Wheezing on inhale</label>
+            <label class="sym-item"><input type="checkbox" value="E_214" /> Wheezing on exhale</label>
+            <label class="sym-item"><input type="checkbox" value="E_212" /> Hoarse / deeper voice</label>
+            <label class="sym-item"><input type="checkbox" value="E_77" /> Colored / abundant sputum</label>
+            <label class="sym-item"><input type="checkbox" value="E_181" /> Nasal congestion / runny nose</label>
+            <label class="sym-item"><input type="checkbox" value="E_97" /> Sore throat</label>
+            <label class="sym-item"><input type="checkbox" value="E_65" /> Difficulty swallowing</label>
+            <label class="sym-item"><input type="checkbox" value="E_128" /> Suffocating / unable to speak</label>
+            <label class="sym-item"><input type="checkbox" value="E_151" /> Body swelling</label>
+            <label class="sym-item"><input type="checkbox" value="E_42" /> Allergen contact / ingestion</label>
+            <label class="sym-item"><input type="checkbox" value="E_129" /> Skin rash / lesions</label>
+            <label class="sym-item"><input type="checkbox" value="E_166" /> Vomiting after coughing</label>
+            <label class="sym-item"><input type="checkbox" value="E_51" /> Diarrhea</label>
+            <label class="sym-item"><input type="checkbox" value="E_124" /> History of asthma</label>
+            <label class="sym-item"><input type="checkbox" value="E_40" /> Pertussis contact</label>
+            <label class="sym-item"><input type="checkbox" value="E_12" /> Severe food allergy</label>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Predict Risk</button>
+            <button type="button" id="reset-btn" class="btn-secondary">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-live="polite">
+        <h2>Triage Assessment</h2>
+        <div id="empty-state" class="empty-state">
+          Enter patient details and click Predict Risk.
+        </div>
+
+        <div id="result-box" class="hidden">
+          <div class="result-header">
+            <span id="risk-badge" class="badge"></span>
+            <strong id="confidence-text"></strong>
+          </div>
+          <div class="meta-line" id="latency-text"></div>
+
+          <div class="probs" id="probs-list"></div>
+
+          <div class="features-title">Top 3 Contributing Features</div>
+          <ul class="feature-list" id="features-list"></ul>
+        </div>
+
+        <div class="disclaimer">
+          Decision-support tool only &mdash; not a replacement for clinical examination or medical diagnosis.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("triage-form");
+    const resetBtn = document.getElementById("reset-btn");
+    const emptyState = document.getElementById("empty-state");
+    const resultBox = document.getElementById("result-box");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const evidences = Array.from(
+        document.querySelectorAll("#symptoms-grid input:checked")
+      ).map((el) => el.value);
+      const initial = document.getElementById("initial_evidence").value;
+      if (!evidences.includes(initial)) evidences.push(initial);
+
+      const payload = {
+        age: Number(document.getElementById("age").value),
+        sex: document.getElementById("sex").value,
+        vaccinated: document.getElementById("vaccinated").checked,
+        initial_evidence: initial,
+        evidences,
+      };
+
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      emptyState.classList.add("hidden");
+      resultBox.classList.remove("hidden");
+
+      const badge = document.getElementById("risk-badge");
+      badge.textContent = `${data.risk_category} Risk`;
+      badge.className = `badge badge-${data.risk_category}`;
+
+      document.getElementById("confidence-text").textContent =
+        `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+      document.getElementById("latency-text").textContent =
+        `CPU inference: ${data.latency_ms} ms`;
+
+      const probsList = document.getElementById("probs-list");
+      probsList.innerHTML = ["High", "Moderate", "Low"]
+        .map((cls) => {
+          const pct = ((data.probabilities[cls] || 0) * 100).toFixed(1);
+          return `<div class="prob-row">
+            <span>${cls}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <span>${pct}%</span>
+          </div>`;
+        })
+        .join("");
+
+      const featList = document.getElementById("features-list");
+      featList.innerHTML = data.top_features
+        .map((f) => `<li>${f.label}</li>`)
+        .join("");
+    });
+
+    resetBtn.addEventListener("click", () => {
+      form.reset();
+      emptyState.classList.remove("hidden");
+      resultBox.classList.add("hidden");
+    });
+  </script>
+</body>
+</html>

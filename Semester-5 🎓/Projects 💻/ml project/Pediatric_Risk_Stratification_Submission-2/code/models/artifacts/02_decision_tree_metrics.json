@@ -1,0 +1,105 @@
+{
+  "model_name": "02. Decision Tree (CART)",
+  "best_params": {
+    "class_weight": "balanced",
+    "criterion": "gini",
+    "max_depth": null,
+    "min_samples_leaf": 1
+  },
+  "cv": {
+    "cv_acc_mean": 0.9995028512438141,
+    "cv_acc_sd": 6.025915035677425e-05,
+    "cv_f1_mean": 0.9994385155724519,
+    "cv_f1_sd": 0.00010321320182164355,
+    "cv_recall_mean": 0.9994183597611863,
+    "cv_recall_sd": 0.0001516471565129967
+  },
+  "validation": {
+    "accuracy": 0.9991817650496786,
+    "macro_precision": 0.999144952118742,
+    "macro_recall": 0.9987154248180062,
+    "macro_f1": 0.9989298891307744,
+    "weighted_f1": 0.9991816433574242,
+    "high_risk_recall": 0.9972362966374942,
+    "high_risk_precision": 0.9990770650669127,
+    "high_risk_f1": 0.9981558321807285,
+    "per_class_recall": {
+      "Low": 0.9996202050892518,
+      "Moderate": 0.9992897727272727,
+      "High": 0.9972362966374942
+    },
+    "per_class_precision": {
+      "Low": 0.999493670886076,
+      "Moderate": 0.9988641204032372,
+      "High": 0.9990770650669127
+    },
+    "per_class_f1": {
+      "Low": 0.9995569339831635,
+      "Moderate": 0.9990769012284314,
+      "High": 0.9981558321807285
+    },
+    "confusion_matrix": [
+      [
+        7896,
+        3,
+        0
+      ],
+      [
+        3,
+        7035,
+        2
+      ],
+      [
+        1,
+        5,
+        2165
+      ]
+    ],
+    "latency_ms": 0.06903999999849475,
+    "meets_constraints": true
+  },
+  "test": {
+    "accuracy": 0.9990210756650927,
+    "macro_precision": 0.9990534171562966,
+    "macro_recall": 0.9989338090704489,
+    "macro_f1": 0.9989935087168714,
+    "weighted_f1": 0.999021049803559,
+    "high_risk_recall": 0.9986922406277245,
+    "high_risk_precision": 0.9991277802006105,
+    "high_risk_f1": 0.9989099629387399,
+    "per_class_recall": {
+      "Low": 0.9994886872043973,
+      "Moderate": 0.9986204993792247,
+      "High": 0.9986922406277245
+    },
+    "per_class_precision": {
+      "Low": 0.9987226976625367,
+      "Moderate": 0.9993097736057427,
+      "High": 0.9991277802006105
+    },
+    "per_class_f1": {
+      "Low": 0.9991055456171736,
+      "Moderate": 0.9989650175947009,
+      "High": 0.9989099629387399
+    },
+    "confusion_matrix": [
+      [
+        7819,
+        3,
+        1
+      ],
+      [
+        9,
+        7239,
+        1
+      ],
+      [
+        1,
+        2,
+        2291
+      ]
+    ],
+    "latency_ms": 0.07011400000010326,
+    "meets_constraints": true
+  }
+}
