@@ -107,6 +107,23 @@ export function App() {
     }
   };
 
+  const handleSwitchModel = async (modelType: "q_table" | "dqn") => {
+    setRunning(false);
+    setTrainMsg(modelType === "dqn" ? "Loading DQN..." : "Switching to Q Table...");
+    const res = await fetch("/api/model", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model_type: modelType }),
+    });
+    const data = await res.json();
+    if (data.error) {
+      setTrainMsg(data.error);
+      return;
+    }
+    setState(data);
+    setTrainMsg(modelType === "dqn" ? "Active model: DQN" : "Active model: Q Table");
+  };
+
   const handleLoadQ = async () => {
     setRunning(false);
     const res = await fetch("/api/load", { method: "POST" });
@@ -171,6 +188,24 @@ export function App() {
                 <CardHeader className="flex-row items-center justify-between space-y-0">
                   <CardTitle>Disaster Grid</CardTitle>
                   <div className="flex items-center gap-2">
+                    <div className="flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5">
+                      <Button
+                        variant={state?.active_model !== "dqn" ? "default" : "ghost"}
+                        size="sm"
+                        className="h-7 px-2.5 text-xs"
+                        onClick={() => handleSwitchModel("q_table")}
+                      >
+                        Q Table
+                      </Button>
+                      <Button
+                        variant={state?.active_model === "dqn" ? "default" : "ghost"}
+                        size="sm"
+                        className="h-7 px-2.5 text-xs"
+                        onClick={() => handleSwitchModel("dqn")}
+                      >
+                        DQN
+                      </Button>
+                    </div>
                     <Button variant="outline" size="sm" onClick={() => setIs3D((v) => !v)}>
                       <Box className="h-3.5 w-3.5" />
                       {is3D ? "3D On" : "2D Flat"}
@@ -225,7 +260,7 @@ export function App() {
                       { label: "Total Reward", value: state?.total_reward ?? 0 },
                       { label: "Steps", value: state ? `${state.steps} / ${state.max_steps}` : "" },
                       { label: "Victims Rescued", value: state ? `${state.rescued.length} / ${state.victims.length}` : "" },
-                      { label: "Q Table States", value: state?.q_states ?? 0 },
+                      { label: state?.active_model === "dqn" ? "Model" : "Q Table States", value: state?.q_states ?? 0 },
                     ].map((item) => (
                       <motion.div
                         key={item.label}

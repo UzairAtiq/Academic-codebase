@@ -17,7 +17,8 @@ export interface GridState {
   done: boolean;
   status: string;
   total_reward?: number;
-  q_states?: number;
+  q_states?: number | string;
+  active_model?: "q_table" | "dqn";
   last_event?: string;
 }
 
