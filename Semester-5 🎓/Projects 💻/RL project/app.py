@@ -4,23 +4,39 @@ import os
 import numpy as np
 from flask import Flask, jsonify, request, send_from_directory
 
-from rl.env import DisasterEnv, ACTION_NAMES, MOVE_DELTAS
+from rl.env import DisasterEnv, ACTION_NAMES, MOVE_DELTAS, WALL, DEBRIS, FIRE
 from rl.q_agent import QLearningAgent, train_q_agent, run_random_agent
 from rl.evaluate import evaluate_greedy, run_all_evaluations
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 QTABLE_PATH = os.path.join(BASE_DIR, "saved_models", "q_table.pkl")
+DQN_PATH = os.path.join(BASE_DIR, "saved_models", "dqn_model.keras")
 DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 LOG_PATH = os.path.join(BASE_DIR, "TRAINING_LOG.md")
 
 app = Flask(__name__, static_folder=os.path.join(BASE_DIR, "static"), static_url_path="/static")
 
 # Global simulation state
-env = DisasterEnv(use_shaping=False, seed=None)
+env = DisasterEnv(use_shaping=False, use_bfs=True, seed=None)
 agent = QLearningAgent.load(QTABLE_PATH) if os.path.exists(QTABLE_PATH) else QLearningAgent()
+dqn_agent = None
+active_model = "q_table"
 current_reward = 0.0
 last_event = "ready"
 recent_positions = [env.agent_pos]
+
+
+def _get_dqn():
+    """Lazy-load saved Keras DQN model when user toggles to DQN."""
+    global dqn_agent
+    if dqn_agent is None and os.path.exists(DQN_PATH):
+        from rl.dqn_agent import DQNAgent
+        dqn_agent = DQNAgent.load(DQN_PATH)
+    return dqn_agent
+
+
+def _model_info_value():
+    return len(agent.q_table) if active_model == "q_table" else "MLP 107"
 
 
 @app.route("/")
@@ -40,7 +56,32 @@ def api_state():
     """Return current environment state and live stats."""
     data = env.to_dict()
     data["total_reward"] = round(current_reward, 2)
-    data["q_states"] = len(agent.q_table)
+    data["q_states"] = _model_info_value()
+    data["active_model"] = active_model
+    data["last_event"] = last_event
+    return jsonify(data)
+
+
+@app.route("/api/model", methods=["POST"])
+def api_model():
+    """Switch active inference policy between tabular Q Table and DQN."""
+    global active_model, current_reward, last_event, recent_positions
+    body = request.get_json(silent=True) or {}
+    choice = body.get("model_type", "q_table")
+    if choice not in ("q_table", "dqn"):
+        return jsonify({"error": "Invalid model type"}), 400
+    if choice == "dqn" and _get_dqn() is None:
+        return jsonify({"error": "No saved DQN model found"}), 404
+
+    active_model = choice
+    env.reset()
+    current_reward = 0.0
+    recent_positions = [env.agent_pos]
+    last_event = "switched to DQN" if choice == "dqn" else "switched to Q Table"
+    data = env.to_dict()
+    data["total_reward"] = 0.0
+    data["q_states"] = _model_info_value()
+    data["active_model"] = active_model
     data["last_event"] = last_event
     return jsonify(data)
 
@@ -55,31 +96,47 @@ def api_reset():
     recent_positions = [env.agent_pos]
     data = env.to_dict()
     data["total_reward"] = 0.0
-    data["q_states"] = len(agent.q_table)
+    data["q_states"] = _model_info_value()
+    data["active_model"] = active_model
     data["last_event"] = last_event
     return jsonify(data)
 
 
 @app.route("/api/step", methods=["POST"])
 def api_step():
-    """Advance the trained agent by one step with loop-breaking."""
+    """Advance the active agent by one step with loop-breaking."""
     global current_reward, last_event
     if env.done:
         data = env.to_dict()
         data["total_reward"] = round(current_reward, 2)
-        data["q_states"] = len(agent.q_table)
+        data["q_states"] = _model_info_value()
+        data["active_model"] = active_model
         data["last_event"] = f"done ({env.status})"
         return jsonify(data)
 
-    blocked = set()
-    if len(recent_positions) >= 2:
-        ar, ac = env.agent_pos
-        for act, (dr, dc) in MOVE_DELTAS.items():
-            if (ar + dr, ac + dc) in recent_positions[-3:]:
-                blocked.add(act)
+    ar, ac = env.agent_pos
+    hazard_blocked = set()
+    loop_blocked = set()
+    for act, (dr, dc) in MOVE_DELTAS.items():
+        nr, nc = ar + dr, ac + dc
+        if not (0 <= nr < env.grid_size and 0 <= nc < env.grid_size):
+            hazard_blocked.add(act)
+        elif env.grid[nr, nc] in (WALL, DEBRIS, FIRE):
+            hazard_blocked.add(act)
+        elif (nr, nc) in recent_positions[-3:]:
+            loop_blocked.add(act)
+    safe_moves = [a for a in MOVE_DELTAS if a not in hazard_blocked]
+    non_loop_safe = [a for a in safe_moves if a not in loop_blocked]
+    blocked = (hazard_blocked | loop_blocked) if non_loop_safe else hazard_blocked
 
-    state = env.get_state()
-    action = agent.choose_action(state, greedy=True, eval_epsilon=0.05, blocked_actions=blocked)
+    if active_model == "dqn":
+        active_dqn = _get_dqn()
+        obs = env.get_obs()
+        action = active_dqn.choose_action(obs, greedy=True, eval_epsilon=0.0, blocked_actions=blocked)
+    else:
+        state = env.get_state()
+        action = agent.choose_action(state, greedy=True, eval_epsilon=0.0, blocked_actions=blocked)
+
     _, reward, _, info = env.step(action)
     recent_positions.append(env.agent_pos)
     current_reward += reward
@@ -88,7 +145,8 @@ def api_step():
 
     data = env.to_dict()
     data["total_reward"] = round(current_reward, 2)
-    data["q_states"] = len(agent.q_table)
+    data["q_states"] = _model_info_value()
+    data["active_model"] = active_model
     data["last_event"] = last_event
     return jsonify(data)
 
